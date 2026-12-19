@@ -79,8 +79,8 @@ const loadInvitePage = ({ locals }: ServerLoadEvent) => ({
 				filmCameraEdit: [],
 				filmStoryDirect: []
 			},
-	publicInvitees: locals.user ? listPublicInvitees(locals.user.id) : [],
-	publicSleepoverInvitees: locals.user ? listPublicSleepoverInvitees(locals.user.id) : []
+	publicInvitees: locals.user ? listPublicInvitees() : [],
+	publicSleepoverInvitees: locals.user ? listPublicSleepoverInvitees() : []
 });
 
 export const load = (event: ServerLoadEvent) => {

@@ -317,6 +317,7 @@
 	type ActivitiesSection = 'activity' | 'toolsGames';
 	type DressUpChoice = 'beoltozom' | 'kioltozom' | 'feloltozom';
 	type InviteeAttendanceTab = 'igen' | 'talan' | 'nem' | 'unknown';
+	type SleepoverInviteeTab = 'igen' | 'talan' | 'ha_jon' | 'nem' | 'unknown';
 
 	// A Segítség szekcióhoz: a bejelentkezett felhasználó és a társai, szerepenként külön jelölőmezőkkel.
 	const people = $derived(
@@ -874,7 +875,7 @@
 		});
 	}
 	let inviteesTab = $state<InviteeAttendanceTab>('igen');
-	let sleepoverInviteesTab = $state<InviteeAttendanceTab>('igen');
+	let sleepoverInviteesTab = $state<SleepoverInviteeTab>('igen');
 	const foodInputTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 	function emptyActivitiesBySection() {
@@ -2049,11 +2050,14 @@
 	const sleepoverInviteesByAttendance = $derived({
 		igen: data.publicSleepoverInvitees.filter((invitee) => invitee.sleepover === 'igen'),
 		talan: data.publicSleepoverInvitees.filter((invitee) => invitee.sleepover === 'talan'),
+		ha_jon: data.publicSleepoverInvitees.filter((invitee) => invitee.sleepover === 'ha_jon'),
 		nem: data.publicSleepoverInvitees.filter((invitee) => invitee.sleepover === 'nem'),
 		unknown: data.publicSleepoverInvitees.filter((invitee) => invitee.sleepover === null)
 	});
 	const sleepoverCertainCount = $derived(sleepoverInviteesByAttendance.igen.length);
-	const sleepoverMaybeCount = $derived(sleepoverInviteesByAttendance.talan.length);
+	const sleepoverMaybeCount = $derived(
+		sleepoverInviteesByAttendance.talan.length + sleepoverInviteesByAttendance.ha_jon.length
+	);
 	const sleepoverRangeLabel = $derived(intervalLabel(sleepoverCertainCount, sleepoverMaybeCount));
 
 	const activeSleepoverInvitees = $derived(sleepoverInviteesByAttendance[sleepoverInviteesTab]);
@@ -2782,7 +2786,7 @@
 								<input type="hidden" name="participantId" value={soloPerson.id} />
 								<fieldset>
 									<legend class="sleepover-question">Tervezel ott aludni?</legend>
-									{@render triStateChoices('attendance', soloPerson.sleepover)}
+									{@render triStateChoices('attendance', soloPerson.sleepover, null, soloPerson.attendance === 'talan' ? 'Ha jövök' : 'Igen')}
 								</fieldset>
 							</form>
 						{/if}
@@ -2806,7 +2810,7 @@
 								<input type="hidden" name="participantId" value={person.id} />
 								<fieldset>
 									<legend class="visually-hidden">{person.name} ottalvása</legend>
-									{@render triStateChoices('attendance', person.sleepover)}
+									{@render triStateChoices('attendance', person.sleepover, null, person.attendance === 'talan' ? 'Ha jövök' : 'Igen')}
 								</fieldset>
 							</form>
 						{/if}
@@ -2878,6 +2882,16 @@
 								<button
 									type="button"
 									class="invitees-tab"
+									class:is-active={sleepoverInviteesTab === 'ha_jon'}
+									role="tab"
+									aria-selected={sleepoverInviteesTab === 'ha_jon'}
+									onclick={() => (sleepoverInviteesTab = 'ha_jon')}
+								>
+									Ha jön ({sleepoverInviteesByAttendance.ha_jon.length})
+								</button>
+								<button
+									type="button"
+									class="invitees-tab"
 									class:is-active={sleepoverInviteesTab === 'nem'}
 									role="tab"
 									aria-selected={sleepoverInviteesTab === 'nem'}
@@ -2944,21 +2958,20 @@
 		<section class="world-main-section">
 		<h3 class="world-main-heading" class:is-complete={foodSectionComplete}>Étel és ital</h3>
 		{#if data.user}
-			{#if hasAnyNonDeclinedParticipant}
-				<form
-					method="POST"
-					action="?/saveFood"
-					use:enhance={autosaveEnhance}
-					class="food-form"
-					bind:this={foodFormElement}
-				>
+			<form
+				method="POST"
+				action="?/saveFood"
+				use:enhance={autosaveEnhance}
+				class="food-form"
+				bind:this={foodFormElement}
+			>
 				<div class={`participation-zone ${mainDishValue.trim().length > 0 ? 'is-complete' : ''}`} data-side-anchor="food-main">
 					<h4>🍲 Főételek</h4>
 					<p class="role-description">
             Hatalmas kívánságom, hogy ne haljunk éhen a születésnapomon, és amennyire megoldható, a saját kezünkkel simogassuk életre az ételt.<br>
             Jöhet ide uzsonna, vacsora, éjféli, reggeli, köret, saláta, savanyúság, aznap elejtett mamut stb.
           </p>
-					{#if !showMainDishEditor}
+					{#if !showMainDishEditor && hasAnyNonDeclinedParticipant}
 						<button
 							type="button"
 							class="option participation-option toggle-option text-editor-button"
@@ -2969,7 +2982,7 @@
 							<span class="option-label">{pl('Szeretnék', 'Szeretnénk')} főételt hozni...</span>
 						</button>
 					{/if}
-					{#if showMainDishEditor}
+					{#if showMainDishEditor && hasAnyNonDeclinedParticipant}
 						<div
 							bind:this={mainDishEditorElement}
 							transition:slide={{ duration: ROLE_NOTES_TRANSITION_MS }}
@@ -2990,7 +3003,7 @@
 					{:else}
 						<input type="hidden" name="mainDish" value={mainDishValue} />
 					{/if}
-					{#if showMainDishEditor}
+					{#if showMainDishEditor && hasAnyNonDeclinedParticipant}
 						<div class="shared-visibility-row">
 							<button
 								type="button"
@@ -3002,14 +3015,19 @@
 							</button>
 						</div>
 					{:else}
-						<button
-							type="button"
-							class="others-open-button"
-							disabled={hasPendingAttendance}
-							onclick={() => openCommunityDialog('community-main-dish-dialog')}
-						>
-							Mit hoz más? ({mainDishCommunityRangeLabel})
-						</button>
+						<div class="others-open-row">
+							{#if !hasAnyNonDeclinedParticipant}
+								<p class="schedule-declined">{declinedMessage}</p>
+							{/if}
+							<button
+								type="button"
+								class="others-open-button"
+								disabled={hasPendingAttendance}
+								onclick={() => openCommunityDialog('community-main-dish-dialog')}
+							>
+								Mit hoz más? ({mainDishCommunityRangeLabel})
+							</button>
+						</div>
 					{/if}
 					<dialog
 						id="community-main-dish-dialog"
@@ -3066,7 +3084,7 @@
 				<div class={`participation-zone ${otherFoodValue.trim().length > 0 ? 'is-complete' : ''}`} data-side-anchor="food-sweets">
 					<h4>🍰 Finomságok</h4>
 					<p class="role-description">Sós és édes sütemény, tea, gyümölcs, forró vagy hűvös csokoládé stb. stb. stb. csak sok-sok szeretet legyen benne!</p>
-					{#if !showOtherFoodEditor}
+					{#if !showOtherFoodEditor && hasAnyNonDeclinedParticipant}
 						<button
 							type="button"
 							class="option participation-option toggle-option text-editor-button"
@@ -3077,7 +3095,7 @@
 							<span class="option-label">{pl('Szeretnék', 'Szeretnénk')} finomságot hozni...</span>
 						</button>
 					{/if}
-					{#if showOtherFoodEditor}
+					{#if showOtherFoodEditor && hasAnyNonDeclinedParticipant}
 						<div
 							bind:this={otherFoodEditorElement}
 							transition:slide={{ duration: ROLE_NOTES_TRANSITION_MS }}
@@ -3098,7 +3116,7 @@
 					{:else}
 						<input type="hidden" name="otherFood" value={otherFoodValue} />
 					{/if}
-					{#if showOtherFoodEditor}
+					{#if showOtherFoodEditor && hasAnyNonDeclinedParticipant}
 						<div class="shared-visibility-row">
 							<button
 								type="button"
@@ -3111,14 +3129,19 @@
 							<p class="shared-visibility-note">👀 Ezt más is látja.</p>
 						</div>
 					{:else}
-						<button
-							type="button"
-							class="others-open-button"
-							disabled={hasPendingAttendance}
-							onclick={() => openCommunityDialog('community-other-food-dialog')}
-						>
-							Mit hoz más? ({otherFoodCommunityRangeLabel})
-						</button>
+						<div class="others-open-row">
+							{#if !hasAnyNonDeclinedParticipant}
+								<p class="schedule-declined">{declinedMessage}</p>
+							{/if}
+							<button
+								type="button"
+								class="others-open-button"
+								disabled={hasPendingAttendance}
+								onclick={() => openCommunityDialog('community-other-food-dialog')}
+							>
+								Mit hoz más? ({otherFoodCommunityRangeLabel})
+							</button>
+						</div>
 					{/if}
 					<dialog
 						id="community-other-food-dialog"
@@ -3173,9 +3196,6 @@
 						</dialog>
 				</div>
 				</form>
-			{:else}
-				<p class="schedule-declined">{declinedMessage}</p>
-			{/if}
 		{:else}
 			<p class="placeholder">A meghívólink megnyitása után tudsz itt válaszolni.</p>
 		{/if}
@@ -3184,7 +3204,6 @@
 		<section class="world-main-section" data-side-anchor="activities">
 		<h3 class="world-main-heading" class:is-complete={activitiesSectionComplete}>Játszás és tevékenységek</h3>
 		{#if data.user}
-			{#if hasAnyNonDeclinedParticipant}
 				<form
 					method="POST"
 					action="?/saveActivities"
@@ -3198,7 +3217,7 @@
               {pl('Tartsd', 'Tartsátok')} meg a saját numerológia-praxiso{pl('dat', 'tokat')}, novellaelemző-körö{pl('det', 'töket')}, horgoló-kurzuso{pl('dat', 'tokat')}, arcfestő-sarko{pl('dat', 'tokat')}, torokéneklő-koncerte{pl('det', 'teket')}, bújócskázáso{pl('dat', 'tokat')} vagy bármi mást, amit szeretné{pl('l', 'tek')}!
 
             </p>
-						{#if !showActivitiesIdeaEditor}
+						{#if !showActivitiesIdeaEditor && hasAnyNonDeclinedParticipant}
 							<button
 								type="button"
 								class="option participation-option toggle-option text-editor-button"
@@ -3209,7 +3228,7 @@
 								<span class="option-label">{pl('Szeretnék', 'Szeretnénk')} tevékenységet tartani...</span>
 							</button>
 						{/if}
-						{#if showActivitiesIdeaEditor}
+						{#if showActivitiesIdeaEditor && hasAnyNonDeclinedParticipant}
 							<div
 								bind:this={activitiesIdeaEditorElement}
 								transition:slide={{ duration: ROLE_NOTES_TRANSITION_MS }}
@@ -3230,7 +3249,7 @@
 								</label>
 							</div>
 						{/if}
-						{#if showActivitiesIdeaEditor}
+						{#if showActivitiesIdeaEditor && hasAnyNonDeclinedParticipant}
 							<div class="shared-visibility-row">
 								<button
 									type="button"
@@ -3243,14 +3262,19 @@
 								<p class="shared-visibility-note">👀 Ezt más is látja.</p>
 							</div>
 						{:else}
-							<button
-								type="button"
-								class="others-open-button"
-								disabled={hasPendingAttendance}
-								onclick={() => openCommunityDialog('community-activities-ideas-dialog')}
-							>
-								Mit tart más? ({activitiesCommunityRangeLabel})
-							</button>
+							<div class="others-open-row">
+								{#if !hasAnyNonDeclinedParticipant}
+									<p class="schedule-declined">{declinedMessage}</p>
+								{/if}
+								<button
+									type="button"
+									class="others-open-button"
+									disabled={hasPendingAttendance}
+									onclick={() => openCommunityDialog('community-activities-ideas-dialog')}
+								>
+									Mit tart más? ({activitiesCommunityRangeLabel})
+								</button>
+							</div>
 						{/if}
 						<dialog
 							id="community-activities-ideas-dialog"
@@ -3305,7 +3329,7 @@
 					<div class={`participation-zone ${activitiesBySection.toolsGames.trim().length > 0 ? 'is-complete' : ''}`}>
 						<h4>🧩 Eszközök, játékszerek</h4>
 						<p class="role-description">Társasjáték, hangszer, közös plüssállat, kedvenc pattogós labdád, stadionléptékű koncerttechnika, vicces kövek, ilyesmik.</p>
-						{#if !showActivitiesToolsEditor}
+						{#if !showActivitiesToolsEditor && hasAnyNonDeclinedParticipant}
 							<button
 								type="button"
 								class="option participation-option toggle-option text-editor-button"
@@ -3316,7 +3340,7 @@
 								<span class="option-label">{pl('Szeretnék', 'Szeretnénk')} eszközt vagy játékot hozni...</span>
 							</button>
 						{/if}
-						{#if showActivitiesToolsEditor}
+						{#if showActivitiesToolsEditor && hasAnyNonDeclinedParticipant}
 							<div
 								bind:this={activitiesToolsEditorElement}
 								transition:slide={{ duration: ROLE_NOTES_TRANSITION_MS }}
@@ -3338,7 +3362,7 @@
 							</div>
 						{/if}
 						<input type="hidden" name="activitiesNotes" value={activitiesNotesValue} />
-						{#if showActivitiesToolsEditor}
+						{#if showActivitiesToolsEditor && hasAnyNonDeclinedParticipant}
 							<div class="shared-visibility-row">
 									<button
 										type="button"
@@ -3351,14 +3375,19 @@
 								<p class="shared-visibility-note">👀 Ezt más is látja.</p>
 							</div>
 						{:else}
-							<button
-								type="button"
-								class="others-open-button"
-								disabled={hasPendingAttendance}
-								onclick={() => openCommunityDialog('community-activities-tools-dialog')}
-							>
-								Mit hoz más? ({toolsGamesCommunityRangeLabel})
-							</button>
+							<div class="others-open-row">
+								{#if !hasAnyNonDeclinedParticipant}
+									<p class="schedule-declined">{declinedMessage}</p>
+								{/if}
+								<button
+									type="button"
+									class="others-open-button"
+									disabled={hasPendingAttendance}
+									onclick={() => openCommunityDialog('community-activities-tools-dialog')}
+								>
+									Mit hoz más? ({toolsGamesCommunityRangeLabel})
+								</button>
+							</div>
 						{/if}
 						<dialog
 							id="community-activities-tools-dialog"
@@ -3411,9 +3440,6 @@
 							</dialog>
 					</div>
 				</form>
-			{:else}
-				<p class="schedule-declined">{declinedMessage}</p>
-			{/if}
 		{/if}
 		</section>
 
@@ -3854,7 +3880,7 @@
 
 	{#if showMobileSidePics}
 		<section class="content mobile-side-pics-card">
-			<h2>Tavalyi fényképek</h2>
+			<h2>Vidám képek</h2>
 			<div class="mobile-side-pics-list" aria-hidden="true">
 				{#each sidePicCards as pic (pic.id)}
 					<figure class="mobile-side-pic" style:--pic-rotate={pic.rotate} style:--pic-nudge={pic.nudge}>
@@ -3946,7 +3972,7 @@
 	</div>
 </dialog>
 
-{#snippet triStateChoices(name: string, current: string | null, onSelect: ((value: string) => void) | null = null)}
+{#snippet triStateChoices(name: string, current: string | null, onSelect: ((value: string) => void) | null = null, igenLabel: string = 'Igen')}
 	{#each attendanceOptions as option (option.value)}
 		<label
 			class={`option participation-option option--${option.value}`}
@@ -3960,7 +3986,7 @@
 				onchange={() => onSelect?.(option.value)}
 			/>
 			<span class="option-icon" aria-hidden="true">{option.icon}</span>
-			<span class="option-label">{option.label}</span>
+			<span class="option-label">{option.value === 'igen' ? igenLabel : option.label}</span>
 		</label>
 	{/each}
 {/snippet}
@@ -5478,8 +5504,9 @@
 	}
 
 	.text-editor-button {
-		margin-top: 0.35rem;
+		margin: 0.35rem 0;
 		width: fit-content;
+		vertical-align: middle;
 	}
 
 	.participation-zone {
@@ -5843,6 +5870,18 @@
 		-webkit-user-select: none;
 	}
 
+	.others-notes-toggle::after {
+		content: '▾';
+		display: inline-block;
+		margin-left: 0.35rem;
+		font-size: 0.75rem;
+		transition: transform 180ms ease;
+	}
+
+	.others-notes-toggle[aria-expanded='true']::after {
+		transform: rotate(180deg);
+	}
+
 	.others-notes-list {
 		margin: 0.45rem 0 0;
 		padding-left: 0;
@@ -5922,6 +5961,13 @@
 		justify-content: center;
 		padding: 0.5rem;
 		box-sizing: border-box;
+		animation: dialog-fade-in 180ms ease;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.community-dialog[open] {
+			animation: none;
+		}
 	}
 
 	.attendance-sheet-handle {
@@ -6274,6 +6320,16 @@
 			transform: translateY(calc(100% + 1.5rem));
 		}
 
+		.community-dialog[open] .community-dialog-card {
+			animation: sheet-slide-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.community-dialog[open] .community-dialog-card {
+				animation: none;
+			}
+		}
+
 		.attendance-sheet-handle {
 			display: block;
 		}
@@ -6596,6 +6652,24 @@
 		background: rgb(76 29 149 / 0.45);
 	}
 
+	.others-open-row {
+		display: inline-flex;
+		max-width: 100%;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0.35rem 0;
+		vertical-align: middle;
+	}
+
+	.others-open-row .others-open-button {
+		margin: 0;
+	}
+
+	.others-open-row .schedule-declined {
+		min-width: 0;
+	}
+
 	.schedule-declined {
 		margin: 0;
 		font-weight: 600;
@@ -6789,6 +6863,24 @@
 		.save-spinner {
 			width: 0.72rem;
 			height: 0.72rem;
+		}
+	}
+
+	@keyframes dialog-fade-in {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes sheet-slide-up {
+		from {
+			transform: translateY(100%);
+		}
+		to {
+			transform: translateY(0);
 		}
 	}
 

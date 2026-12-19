@@ -104,7 +104,7 @@ export type CommunityNoteEntry = {
 export type RoleSignup = { name: string; attendance: Attendance | null };
 export type RoleSignups = Record<HelpRole, RoleSignup[]>;
 export type PublicInvitee = { name: string; attendance: Attendance | null };
-export type PublicSleepoverInvitee = { name: string; sleepover: Attendance | null };
+export type PublicSleepoverInvitee = { name: string; sleepover: Attendance | 'ha_jon' | null };
 export type InviteChangeResult = { label: string; value: string; previousValue?: string };
 export type InviteChangeBatch = {
 	inviteId: number;
@@ -1035,16 +1035,15 @@ export function listRoleSignups(excludeInviteId: number): RoleSignups {
 	return result;
 }
 
-export function listPublicInvitees(excludeInviteId: number): PublicInvitee[] {
+export function listPublicInvitees(): PublicInvitee[] {
 	const rows = db
 		.prepare(
 			`SELECT full_name AS fullName, salutation, attendance
 			FROM invite_participants
-			WHERE invite_id != ?
 			ORDER BY full_name COLLATE NOCASE ASC, salutation COLLATE NOCASE ASC, sort_order ASC, id ASC
 			LIMIT 2000`
 		)
-		.all(excludeInviteId) as Array<{
+		.all() as Array<{
 		fullName: string | null;
 		salutation: string | null;
 		attendance: Attendance | null;
@@ -1061,16 +1060,15 @@ export function listPublicInvitees(excludeInviteId: number): PublicInvitee[] {
 	return result;
 }
 
-export function listPublicSleepoverInvitees(excludeInviteId: number): PublicSleepoverInvitee[] {
+export function listPublicSleepoverInvitees(): PublicSleepoverInvitee[] {
 	const rows = db
 		.prepare(
 			`SELECT full_name AS fullName, salutation, attendance, sleepover
 			FROM invite_participants
-			WHERE invite_id != ?
 			ORDER BY full_name COLLATE NOCASE ASC, salutation COLLATE NOCASE ASC, sort_order ASC, id ASC
 			LIMIT 2000`
 		)
-		.all(excludeInviteId) as Array<{
+		.all() as Array<{
 		fullName: string | null;
 		salutation: string | null;
 		attendance: Attendance | null;
@@ -1087,7 +1085,7 @@ export function listPublicSleepoverInvitees(excludeInviteId: number): PublicSlee
 			row.attendance === 'nem'
 				? 'nem'
 				: row.attendance === 'talan' && row.sleepover === 'igen'
-					? 'talan'
+					? 'ha_jon'
 					: row.sleepover;
 		result.push({ name, sleepover: effectiveSleepover });
 	}

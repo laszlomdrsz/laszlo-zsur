@@ -185,6 +185,7 @@
 	type ChangeWindow = 'today' | 'yesterday' | 'last7' | 'older';
 	type ChangeMergeMinutes = 10 | 30 | 60 | 120 | 1440;
 	type StatusListTab = 'yes' | 'maybe' | 'no' | 'unknown';
+	type SleepoverListTab = 'yes' | 'maybe' | 'ha_jon' | 'no' | 'unknown';
 	let activeTab = $state<AdminTab>(data.activeTab ?? 'invites');
 	let changeWindow = $state<ChangeWindow>(data.changeWindow ?? 'today');
 	let changeMergeMinutes = $state<ChangeMergeMinutes>(
@@ -209,7 +210,7 @@
 	};
 	const activeTabLabel = $derived(tabLabels[activeTab]);
 	let attendanceListTab = $state<StatusListTab>('yes');
-	let sleepoverListTab = $state<StatusListTab>('yes');
+	let sleepoverListTab = $state<SleepoverListTab>('yes');
 
 	function isAdminTab(value: string | null): value is AdminTab {
 		return (
@@ -518,6 +519,13 @@
 	);
 	const comingParticipants = $derived(relevantParticipants);
 
+	function participantFlagRange(match: (participant: (typeof allParticipants)[number]) => boolean) {
+		return intervalLabel(
+			comingParticipants.filter((participant) => match(participant) && participant.attendance === 'igen').length,
+			comingParticipants.filter((participant) => match(participant) && participant.attendance === 'talan').length
+		);
+	}
+
 	function parseHour(raw: string | null): number | null {
 		if (!raw) return null;
 		const parsed = Number(raw);
@@ -630,12 +638,17 @@
 			sections: parseInviteActivitiesBySection(invite.activitiesNotes ?? '')
 		}))
 	);
-	const activityIdeasCount = $derived(
-		nonEmptyCount(inviteActivitiesBySection.map((entry) => entry.sections.activity))
-	);
-	const toolsGamesCount = $derived(
-		nonEmptyCount(inviteActivitiesBySection.map((entry) => entry.sections.toolsGames))
-	);
+	function sectionRangeLabel(section: ActivitiesSection) {
+		const withSection = inviteActivitiesBySection.filter(
+			(entry) => (entry.sections[section] ?? '').trim().length > 0
+		);
+		return intervalLabel(
+			withSection.filter((entry) => inviteAttendanceState(entry.invite) === 'igen').length,
+			withSection.filter((entry) => inviteAttendanceState(entry.invite) === 'talan').length
+		);
+	}
+	const activityIdeasRange = $derived(sectionRangeLabel('activity'));
+	const toolsGamesRange = $derived(sectionRangeLabel('toolsGames'));
 	function parseDressUpChoices(value: string): Record<DressUpChoice, boolean> {
 		if (!/^[01]{3}$/.test(value)) {
 			return { beoltozom: false, kioltozom: false, feloltozom: false };
@@ -660,7 +673,7 @@
 		)
 	);
 
-	type HelperSummary = { key: string; label: string; count: number };
+	type HelperSummary = { key: string; label: string; range: string };
 	const helperRoleLabels = {
 		helpKitchen: 'Konyhafőnök',
 		helpHost: 'Házigazdai segítő',
@@ -693,34 +706,34 @@
 		{
 			key: 'kitchen',
 			label: 'Konyhafőnök',
-			count: comingParticipants.filter((participant) => participant.helpKitchen).length
+			range: participantFlagRange((participant) => participant.helpKitchen)
 		},
 		{
 			key: 'host',
 			label: 'Házigazdai segítő',
-			count: comingParticipants.filter((participant) => participant.helpHost).length
+			range: participantFlagRange((participant) => participant.helpHost)
 		},
 		{
 			key: 'contact',
 			label: 'Kapcsolattartó',
-			count: comingParticipants.filter((participant) => participant.helpContact).length
+			range: participantFlagRange((participant) => participant.helpContact)
 		},
 		{
 			key: 'decor',
 			label: 'Dekorációs segítő',
-			count: comingParticipants.filter((participant) => participant.helpDecor).length
+			range: participantFlagRange((participant) => participant.helpDecor)
 		}
 	]);
 	const filmHelperSummary = $derived<HelperSummary[]>([
 		{
 			key: 'filmCameraEdit',
 			label: 'Operatőr és vágó',
-			count: comingParticipants.filter((participant) => participant.filmCameraEdit).length
+			range: participantFlagRange((participant) => participant.filmCameraEdit)
 		},
 		{
 			key: 'filmStoryDirect',
 			label: 'Forgatókönyvíró és rendező',
-			count: comingParticipants.filter((participant) => participant.filmStoryDirect).length
+			range: participantFlagRange((participant) => participant.filmStoryDirect)
 		}
 	]);
 
@@ -730,6 +743,9 @@
 			.map((participant) => participantDisplayName(participant)),
 		maybe: allParticipants
 			.filter((participant) => effectiveSleepover(participant) === 'talan')
+			.map((participant) => participantDisplayName(participant)),
+		ha_jon: allParticipants
+			.filter((participant) => effectiveSleepover(participant) === 'ha_jon')
 			.map((participant) => participantDisplayName(participant)),
 		no: allParticipants
 			.filter((participant) => effectiveSleepover(participant) === 'nem')
@@ -761,6 +777,7 @@
 	const sleepoverDetailsWithUnknown = $derived({
 		yes: sleepoverDetails.yes,
 		maybe: sleepoverDetails.maybe,
+		ha_jon: sleepoverDetails.ha_jon,
 		no: sleepoverDetails.no,
 		unknown: allParticipants
 			.filter((participant) => effectiveSleepover(participant) === null)
@@ -769,10 +786,20 @@
 	const sleepoverSummaryWithUnknown = $derived({
 		yes: sleepoverDetailsWithUnknown.yes.length,
 		maybe: sleepoverDetailsWithUnknown.maybe.length,
+		ha_jon: sleepoverDetailsWithUnknown.ha_jon.length,
 		no: sleepoverDetailsWithUnknown.no.length,
 		unknown: sleepoverDetailsWithUnknown.unknown.length
 	});
 	const activeSleepoverNames = $derived(sleepoverDetailsWithUnknown[sleepoverListTab]);
+
+	function intervalLabel(certainCount: number, maybeCount: number) {
+		const upperBound = certainCount + maybeCount;
+		return upperBound === certainCount ? `${certainCount}` : `${certainCount}-${upperBound}`;
+	}
+	const attendanceRangeLabel = $derived(intervalLabel(attendanceSummary.yes, attendanceSummary.maybe));
+	const sleepoverRangeLabel = $derived(
+		intervalLabel(sleepoverSummaryWithUnknown.yes, sleepoverSummaryWithUnknown.maybe + sleepoverSummaryWithUnknown.ha_jon)
+	);
 	const rulesNotAcceptedInvites = $derived(
 		data.invites.filter((invite) => !invite.rulesAccepted).map((invite) => inviteContributorName(invite))
 	);
@@ -789,9 +816,9 @@
 		return participant.fullName || participant.salutation || '—';
 	}
 
-	function effectiveSleepover(participant: Invite['participants'][number]): 'igen' | 'nem' | 'talan' | null {
+	function effectiveSleepover(participant: Invite['participants'][number]): 'igen' | 'nem' | 'talan' | 'ha_jon' | null {
 		if (participant.attendance === 'nem') return 'nem';
-		if (participant.attendance === 'talan' && participant.sleepover === 'igen') return 'talan';
+		if (participant.attendance === 'talan' && participant.sleepover === 'igen') return 'ha_jon';
 		return participant.sleepover;
 	}
 
@@ -815,6 +842,13 @@
 		if (attendance === 'nem') return 'is-no';
 		if (attendance === 'talan') return 'is-maybe';
 		return '';
+	}
+
+	function contributionRangeLabel(items: { attendance: ContributionAttendance }[]) {
+		return intervalLabel(
+			items.filter((item) => item.attendance === 'igen').length,
+			items.filter((item) => item.attendance === 'talan').length
+		);
 	}
 
 	type NamedContribution = { id: number; name: string; value: string; attendance: ContributionAttendance };
@@ -1296,7 +1330,7 @@
 				<h2>Részvétel</h2>
 				<div class="timeline-side-sections">
 					<div class="timeline-sleepover">
-						<h3>Részvétel</h3>
+						<h3>Részvétel ({attendanceRangeLabel})</h3>
 						<div class="status-counter-grid">
 							<span class="status-counter-chip">Igen <strong>{attendanceSummary.yes}</strong></span>
 							<span class="status-counter-chip">Talán <strong>{attendanceSummary.maybe}</strong></span>
@@ -1308,10 +1342,11 @@
 						</button>
 					</div>
 					<div class="timeline-sleepover">
-						<h3>Ottalvás</h3>
+						<h3>Ottalvás ({sleepoverRangeLabel})</h3>
 						<div class="status-counter-grid">
 							<span class="status-counter-chip">Igen <strong>{sleepoverSummaryWithUnknown.yes}</strong></span>
 							<span class="status-counter-chip">Talán <strong>{sleepoverSummaryWithUnknown.maybe}</strong></span>
+							<span class="status-counter-chip">Ha jön <strong>{sleepoverSummaryWithUnknown.ha_jon}</strong></span>
 							<span class="status-counter-chip">Nem <strong>{sleepoverSummaryWithUnknown.no}</strong></span>
 							<span class="status-counter-chip">Nem válaszolt <strong>{sleepoverSummaryWithUnknown.unknown}</strong></span>
 						</div>
@@ -1433,6 +1468,7 @@
 						<div class="status-tabs" role="tablist" aria-label="Ottalvási listák">
 							<button type="button" class="status-tab" class:is-active={sleepoverListTab === 'yes'} role="tab" aria-selected={sleepoverListTab === 'yes'} onclick={() => (sleepoverListTab = 'yes')}>Igen ({sleepoverSummaryWithUnknown.yes})</button>
 							<button type="button" class="status-tab" class:is-active={sleepoverListTab === 'maybe'} role="tab" aria-selected={sleepoverListTab === 'maybe'} onclick={() => (sleepoverListTab = 'maybe')}>Talán ({sleepoverSummaryWithUnknown.maybe})</button>
+							<button type="button" class="status-tab" class:is-active={sleepoverListTab === 'ha_jon'} role="tab" aria-selected={sleepoverListTab === 'ha_jon'} onclick={() => (sleepoverListTab = 'ha_jon')}>Ha jön ({sleepoverSummaryWithUnknown.ha_jon})</button>
 							<button type="button" class="status-tab" class:is-active={sleepoverListTab === 'no'} role="tab" aria-selected={sleepoverListTab === 'no'} onclick={() => (sleepoverListTab = 'no')}>Nem ({sleepoverSummaryWithUnknown.no})</button>
 							<button type="button" class="status-tab" class:is-active={sleepoverListTab === 'unknown'} role="tab" aria-selected={sleepoverListTab === 'unknown'} onclick={() => (sleepoverListTab = 'unknown')}>Nem válaszolt ({sleepoverSummaryWithUnknown.unknown})</button>
 						</div>
@@ -1503,7 +1539,7 @@
 		{:else if activeTab === 'foods'}
 			<section class="card food-admin-grid">
 				<div class="food-admin-card food-admin-card--wide">
-					<h2>Főételek</h2>
+					<h2>Főételek ({contributionRangeLabel(mainDishDetails)})</h2>
 					{#if mainDishDetails.length > 0}
 						<ul class="contribution-rows">
 							{#each mainDishDetails as item (item.id)}
@@ -1519,7 +1555,7 @@
 					{/if}
 				</div>
 				<div class="food-admin-card food-admin-card--wide">
-					<h2>Finomságok</h2>
+					<h2>Finomságok ({contributionRangeLabel(otherFoodDetails)})</h2>
 					{#if otherFoodDetails.length > 0}
 						<ul class="contribution-rows">
 							{#each otherFoodDetails as item (item.id)}
@@ -1540,15 +1576,15 @@
 				<div class="activity-card">
 					<h2>Programok</h2>
 					<ul>
-						<li>Tevékenységek: <strong>{activityIdeasCount}</strong></li>
-						<li>Eszközök, játékok: <strong>{toolsGamesCount}</strong></li>
+						<li>Tevékenységek: <strong>{activityIdeasRange}</strong></li>
+						<li>Eszközök, játékok: <strong>{toolsGamesRange}</strong></li>
 					</ul>
 				</div>
 				<div class="activity-card">
 					<h2>Segítők</h2>
 					<ul>
 						{#each organizerHelperSummary as item (item.key)}
-							<li>{item.label}: <strong>{item.count}</strong></li>
+							<li>{item.label}: <strong>{item.range}</strong></li>
 						{/each}
 					</ul>
 				</div>
@@ -1556,7 +1592,7 @@
 					<h2>Filmes részvételek</h2>
 					<ul>
 						{#each filmHelperSummary as item (item.key)}
-							<li>{item.label}: <strong>{item.count}</strong></li>
+							<li>{item.label}: <strong>{item.range}</strong></li>
 						{/each}
 					</ul>
 				</div>
@@ -2815,6 +2851,25 @@
 
 		.community-dialog-body {
 			padding: 0.2rem 0.75rem max(0.9rem, env(safe-area-inset-bottom));
+		}
+
+		.community-dialog[open] .community-dialog-card {
+			animation: sheet-slide-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.community-dialog[open] .community-dialog-card {
+				animation: none;
+			}
+		}
+	}
+
+	@keyframes sheet-slide-up {
+		from {
+			transform: translateY(100%);
+		}
+		to {
+			transform: translateY(0);
 		}
 	}
 </style>
