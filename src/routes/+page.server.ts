@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import {
 	ATTENDANCE_OPTIONS,
 	getLoveTapTotalCount,
@@ -60,7 +60,7 @@ function readRulesAccepted(data: FormData): boolean | null {
 	return null;
 }
 
-export const load: PageServerLoad = ({ locals }) => ({
+const loadInvitePage: PageServerLoad = ({ locals }) => ({
 	user: locals.user,
 	loveTapTotal: getLoveTapTotalCount(),
 	communityNotes: locals.user
@@ -82,6 +82,13 @@ export const load: PageServerLoad = ({ locals }) => ({
 	publicInvitees: locals.user ? listPublicInvitees(locals.user.id) : [],
 	publicSleepoverInvitees: locals.user ? listPublicSleepoverInvitees(locals.user.id) : []
 });
+
+export const load: PageServerLoad = (event) => {
+	if (!event.locals.user) {
+		error(404, 'Invite not found');
+	}
+	return loadInvitePage(event);
+};
 
 export const actions: Actions = {
 	register: async () => fail(403, { error: NOT_LOGGED_IN }),
