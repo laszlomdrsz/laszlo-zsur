@@ -13,7 +13,7 @@
 			? 'A link hibás, vagy a meghívó már nem létezik. Ellenőrizd a kapott linket.'
 			: 'Kérlek, próbáld meg később újra.'}
 	</p>
-	<a href="/">Vissza a főoldalra</a>
+	<a href="https://madaraszlaszlo.hu">Vissza a főoldalra</a>
 </main>
 
 <style>
