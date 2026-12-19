@@ -1632,6 +1632,7 @@
 			const previousY = touchYById.get(primaryTouch.identifier);
 			touchYById.set(primaryTouch.identifier, primaryTouch.clientY);
 			if (previousY === undefined) return;
+			if (isInHorizontalScroller(event.target, body)) return;
 			const deltaY = previousY - primaryTouch.clientY;
 			if (shouldStopChainedScroll(body, deltaY)) {
 				event.preventDefault();
