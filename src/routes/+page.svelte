@@ -2478,28 +2478,15 @@
 									Nem válaszolt ({inviteesByAttendance.unknown.length})
 								</button>
 							</div>
-							<div class="community-table-wrap">
-								<table class="community-table">
-									<thead>
-										<tr>
-											<th>Név</th>
-										</tr>
-									</thead>
-									<tbody>
-										{#if activeInvitees.length > 0}
-											{#each activeInvitees as invitee, index (index)}
-												<tr>
-													<td data-label="Név">{publicInviteeDisplayName(invitee)}</td>
-												</tr>
-											{/each}
-										{:else}
-											<tr>
-												<td data-label="Név">Nincs megjeleníthető név ebben a kategóriában.</td>
-											</tr>
-										{/if}
-									</tbody>
-								</table>
-							</div>
+							{#if activeInvitees.length > 0}
+								<ul class="community-name-list">
+									{#each activeInvitees as invitee, index (index)}
+										<li>{publicInviteeDisplayName(invitee)}</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="community-empty">Nincs senki ebben a kategóriában.</p>
+							{/if}
 						</div>
 					</div>
 				</dialog>
@@ -2910,28 +2897,15 @@
 									Nem válaszolt ({sleepoverInviteesByAttendance.unknown.length})
 								</button>
 							</div>
-							<div class="community-table-wrap">
-								<table class="community-table">
-									<thead>
-										<tr>
-											<th>Név</th>
-										</tr>
-									</thead>
-									<tbody>
-										{#if activeSleepoverInvitees.length > 0}
-											{#each activeSleepoverInvitees as invitee, index (index)}
-												<tr>
-													<td data-label="Név">{publicInviteeDisplayName(invitee)}</td>
-												</tr>
-											{/each}
-										{:else}
-											<tr>
-												<td data-label="Név">Nincs megjeleníthető név ebben a kategóriában.</td>
-											</tr>
-										{/if}
-									</tbody>
-								</table>
-							</div>
+							{#if activeSleepoverInvitees.length > 0}
+								<ul class="community-name-list">
+									{#each activeSleepoverInvitees as invitee, index (index)}
+										<li>{publicInviteeDisplayName(invitee)}</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="community-empty">Nincs senki ebben a kategóriában.</p>
+							{/if}
 						</div>
 					</div>
 				</dialog>
@@ -6138,27 +6112,22 @@
 		padding: 0.72rem 0.8rem 0.8rem;
 	}
 
-	.community-table-wrap {
-		overflow-x: auto;
-	}
-
-	.community-table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-
-	.community-table th,
-	.community-table td {
-		padding: 0.5rem 0.45rem;
-		border-bottom: 1px solid #ede9fe;
-		text-align: left;
-		vertical-align: top;
-		overflow-wrap: anywhere;
-	}
-
-	.community-table th {
-		font-size: 0.85rem;
+	.community-empty {
+		margin: 0.72rem 0 0;
 		color: #5b21b6;
+	}
+
+	.community-name-list {
+		list-style: none;
+		margin: 0.72rem 0 0;
+		padding: 0;
+		display: grid;
+	}
+
+	.community-name-list li {
+		padding: 0.4rem 0.45rem;
+		border-bottom: 1px solid #ede9fe;
+		overflow-wrap: anywhere;
 	}
 
 	.community-author-lines {
@@ -6360,51 +6329,6 @@
 		.invitees-tab {
 			font-size: 0.76rem;
 			padding: 0.23rem 0.5rem;
-		}
-
-		.community-table-wrap {
-			overflow-x: visible;
-		}
-
-		.community-table thead {
-			display: none;
-		}
-
-		.community-table,
-		.community-table tbody,
-		.community-table tr,
-		.community-table td {
-			display: block;
-			width: 100%;
-		}
-
-		.community-table tr {
-			border: 1px solid #e9ddff;
-			border-radius: 0.6rem;
-			padding: 0.38rem 0.45rem;
-			margin-bottom: 0.45rem;
-			background: #faf8ff;
-			box-sizing: border-box;
-			max-width: 100%;
-		}
-
-		.community-table td {
-			border-bottom: none;
-			padding: 0.16rem 0;
-			box-sizing: border-box;
-			max-width: 100%;
-		}
-
-		.community-table td:first-child {
-			font-weight: inherit;
-			color: inherit;
-			padding-top: 0;
-		}
-
-		.community-table td:not(:first-child)::before {
-			content: '– ';
-			font-weight: 400;
-			color: #7c3aed;
 		}
 
 		.food-heading-row {
