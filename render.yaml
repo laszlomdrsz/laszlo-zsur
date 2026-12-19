@@ -6,7 +6,7 @@ services:
     region: frankfurt
     buildCommand: npm ci && DB_PATH=./data/app.db npm run build
     startCommand: node build
-    healthCheckPath: /
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: 22.18.0
