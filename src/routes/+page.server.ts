@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, type ServerLoadEvent } from '@sveltejs/kit';
 import {
 	ATTENDANCE_OPTIONS,
 	getLoveTapTotalCount,
@@ -18,7 +18,7 @@ import {
 	updateRulesAccepted,
 	type Attendance
 } from '#lib/server/users';
-import type { Actions, PageServerLoad } from './$types';
+import type { Actions } from './$types';
 
 const MAX_FOOD_TEXT_LENGTH = 4000;
 const NOT_LOGGED_IN = 'Ehhez az oldalhoz személyes meghívólink szükséges.';
@@ -60,7 +60,7 @@ function readRulesAccepted(data: FormData): boolean | null {
 	return null;
 }
 
-const loadInvitePage: PageServerLoad = ({ locals }) => ({
+const loadInvitePage = ({ locals }: ServerLoadEvent) => ({
 	user: locals.user,
 	loveTapTotal: getLoveTapTotalCount(),
 	communityNotes: locals.user
@@ -83,7 +83,7 @@ const loadInvitePage: PageServerLoad = ({ locals }) => ({
 	publicSleepoverInvitees: locals.user ? listPublicSleepoverInvitees(locals.user.id) : []
 });
 
-export const load: PageServerLoad = (event) => {
+export const load = (event: ServerLoadEvent) => {
 	if (!event.locals.user) {
 		error(404, 'Invite not found');
 	}
