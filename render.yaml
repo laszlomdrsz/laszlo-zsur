@@ -3,7 +3,7 @@ services:
     name: laszlo-zsur
     runtime: node
     plan: starter
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci && DB_PATH=./data/app.db npm run build
     startCommand: node build
     healthCheckPath: /
     envVars:
