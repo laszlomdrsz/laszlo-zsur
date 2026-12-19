@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: laszlo-zsur
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: node build
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: DB_PATH
+        value: /data/app.db
+      - key: PROTOCOL_HEADER
+        value: x-forwarded-proto
+      - key: HOST_HEADER
+        value: host
+      - key: ADDRESS_HEADER
+        value: x-forwarded-for
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
