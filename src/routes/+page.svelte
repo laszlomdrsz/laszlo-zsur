@@ -2351,6 +2351,7 @@
 			</span>
 		{#if data.user}
 			<p class="intro-subtext">{inviteMagicText} <span aria-hidden="true">🪄</span></p>
+			<p class="intro-mobile-note mobile-only">Számítógépen kicsit aranyosabb. 💻</p>
 			{#if isSingleInvite}
 				{#if soloPerson}
 					<div class={`person participation-zone ${soloPerson.attendance ? 'is-complete' : ''}`}>
@@ -4839,6 +4840,12 @@
 		padding: 0.75rem 0 0;
 		color: #5b4b8a;
 		font-size: 0.95rem;
+	}
+
+	.intro-mobile-note {
+		margin: -0.5rem 0 0.9rem;
+		color: #6b5b95;
+		font-size: 0.88rem;
 	}
 
 	.content {
